@@ -1,0 +1,18 @@
+[book]
+authors = ["codeaashu", "nfbs2000"]
+language = "ko"
+multilingual = false
+src = "src"
+title = "Claude Code 소스 탐색 가이드"
+
+[build]
+build-dir = "book"
+create-missing = false
+
+[output.html]
+git-repository-url = "https://github.com/nfbs2000/speaky-claude-code"
+edit-url-template = "https://github.com/nfbs2000/speaky-claude-code/edit/main/book-ko/src/{path}"
+site-url = "/speaky-claude-code/"
+default-theme = "navy"
+preferred-dark-theme = "navy"
+no-section-label = false
