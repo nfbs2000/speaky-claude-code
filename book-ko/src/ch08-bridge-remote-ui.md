@@ -19,6 +19,39 @@ remote control도 같은 구분이 필요하다.
 - reconnect와 resume는 새 session 생성으로 감추지 않는다.
 - authentication secret은 message나 telemetry에 남기지 않는다.
 
+```mermaid
+sequenceDiagram
+    participant UI as IDE / Desktop UI
+    participant RM as RemoteSessionManager
+    participant WS as Persistent WebSocket
+    participant HTTP as Command API
+    UI->>RM: connect(sessionId)
+    RM->>WS: subscribe
+    WS-->>RM: SDK event / permission request
+    RM-->>UI: typed callback
+    UI->>HTTP: message / permission reply / abort
+    HTTP-->>WS: 같은 session 실행 계속
+```
+
+## 실제 source: stream과 pending interaction
+
+```typescript
+export class RemoteSessionManager {
+  private websocket: SessionsWebSocket | null = null
+  private pendingPermissionRequests:
+    Map<string, SDKControlPermissionRequest> = new Map()
+
+  constructor(
+    private readonly config: RemoteSessionConfig,
+    private readonly callbacks: RemoteSessionCallbacks,
+  ) {}
+}
+```
+
+[`RemoteSessionManager`][actual-remote]는 지속 stream과 pending permission을
+같은 remote session ID 아래에서 조정한다. 승인 클릭은 새 run을 생성하는
+`resume` route가 아니라 원래 control request에 대한 reply다.
+
 ## UI는 projection이다
 
 Ink terminal UI, IDE panel, Electron Chat은 같은 raw event를 서로 다르게 보여
@@ -39,3 +72,4 @@ assistant text와 tool result, permission, error를 생략하지 않아야 한�
 [bridge-source]: https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/bridge
 [remote-source]: https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/remote
 [components]: https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/components
+[actual-remote]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/remote/RemoteSessionManager.ts#L88-L151

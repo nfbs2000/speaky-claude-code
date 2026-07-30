@@ -12,6 +12,36 @@
 session이 시작되지 않은 것과 task 상태가 갱신되지 않은 것, worker 결과가
 lead에게 전달되지 않은 것은 서로 다른 문제다.
 
+```mermaid
+flowchart LR
+    P["Primary / coordinator"] --> A["AgentTool"]
+    A --> C1["child session A"]
+    A --> C2["child session B"]
+    P --> TL["task list"]
+    C1 --> TL
+    C2 --> TL
+    C1 -->|명시적 결과·message| P
+    C2 -->|명시적 결과·message| P
+```
+
+## 실제 source: Task는 실행자와 별도 record다
+
+```typescript
+const taskId = await createTask(getTaskListId(), {
+  subject,
+  description,
+  status: 'pending',
+  owner: undefined,
+  blocks: [],
+  blockedBy: [],
+  metadata,
+})
+```
+
+[`TaskCreateTool`][actual-task]은 task record를 만들고 이후 hook을 실행한다.
+이 코드 자체는 child agent를 spawn하지 않는다. task row, agent session과
+coordinator message를 하나의 “팀 이벤트”로 합치지 말아야 하는 구체적 근거다.
+
 ## Team과 사용자 interaction
 
 worker는 주 session과 동일한 사용자가 아니다. user question과 native permission
@@ -41,3 +71,4 @@ ID와 해석 규칙을 함께 남겨야 한다. 추론한 team 관계를 raw fac
 [agent-tools]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/tools.md#agent--orchestration-tools
 [task-source]: https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/tasks
 [coordinator-source]: https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/coordinator
+[actual-task]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/tools/TaskCreateTool/TaskCreateTool.ts#L48-L104

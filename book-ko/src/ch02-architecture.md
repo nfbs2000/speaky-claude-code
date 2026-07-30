@@ -20,6 +20,33 @@ CLI 입력
 조정하고, `Tool.ts` 및 `src/tools/`는 model이 호출할 실행 boundary를 제공한다.
 `commands.ts`와 `src/commands/`는 사람이 입력하는 slash command 표면이다.
 
+```mermaid
+flowchart TB
+    CLI["main.tsx · CLI args"] --> EP["entrypoints · setup"]
+    EP --> Q["query.ts · agent loop"]
+    Q --> API["provider stream"]
+    Q --> T["Tool.ts · executors"]
+    Q --> ST["session · state"]
+    Q --> UI["Ink / bridge projection"]
+```
+
+## 실제 source: bootstrap은 loop보다 먼저 경계를 세운다
+
+```typescript
+export async function main() {
+  profileCheckpoint('main_function_start')
+  process.env.NoDefaultCurrentDirectoryInExePath = '1'
+  initializeWarningHandler()
+  process.on('exit', () => {
+    resetCursor()
+  })
+}
+```
+
+[`main()`][actual-main]은 Windows command lookup 방어, warning handler, signal,
+URL/CLI argument 처리부터 시작한다. source tree를 `query.ts`부터 읽기만 하면
+실행 전에 확립되는 process와 security lifecycle을 놓치게 된다.
+
 ## 상태와 화면을 구분한다
 
 repository 문서는 global state, session state와 component-local state를
@@ -54,3 +81,4 @@ lazy import로 분리된다. source에 코드가 존재한다고 현재 build에
 [main]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/main.tsx
 [query]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/QueryEngine.ts
 [tool]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/Tool.ts
+[actual-main]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/main.tsx#L585-L615

@@ -21,6 +21,31 @@ Education Shell은 Electron UI이지만 같은 원칙을 가진다. 한글 IME c
 기록하면 입력이 느려질 수 있다. input state와 timeline state의 selector 경계를
 분리해야 한다.
 
+```mermaid
+flowchart LR
+    B["stdin bytes · IME · paste"] --> K["keystroke parser"]
+    K --> C["focus / interaction context"]
+    C --> R["keybinding resolver"]
+    R --> A["command 또는 editor action"]
+```
+
+## 실제 source: 입력 alias 정규화
+
+```typescript
+export function parseKeystroke(input: string): ParsedKeystroke {
+  const parts = input.split('+')
+  const keystroke = {
+    key: '', ctrl: false, alt: false,
+    shift: false, meta: false, super: false,
+  }
+}
+```
+
+[`parseKeystroke()`][actual-parser]의 실제 switch는 `ctrl/control`,
+`alt/opt/option`, `cmd/command/super/win`을 canonical field로 바꾼다. feature
+component가 raw escape sequence를 직접 처리하지 않아야 focus와 command
+우선순위를 한곳에서 검토할 수 있다.
+
 ## 읽을 때 확인할 질문
 
 - command definition과 handler는 어디에서 연결되는가?
@@ -41,3 +66,4 @@ Education Shell은 Electron UI이지만 같은 원칙을 가진다. 한글 IME c
 [handlers]: https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/commands
 [keybindings]: https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/keybindings
 [vim]: https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/vim
+[actual-parser]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/keybindings/parser.ts#L9-L52

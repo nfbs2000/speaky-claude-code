@@ -16,3 +16,5 @@ site-url = "/speaky-claude-code/"
 default-theme = "navy"
 preferred-dark-theme = "navy"
 no-section-label = false
+additional-js = ["mermaid-init.js"]
+additional-css = ["mermaid.css"]

@@ -20,6 +20,38 @@ Agent CLI를 이해하려면 “prompt를 API에 보내는가?”보다 “model
 판단 근거가 손상된다. 사람이 보는 projection은 읽기 좋게 만들 수 있지만,
 agent가 받는 observation은 executor의 실제 결과여야 한다.
 
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant Q as queryLoop
+    participant M as Model stream
+    participant T as Tool executor
+    U->>Q: prompt
+    Q->>M: context + schemas
+    M-->>Q: text / tool_use
+    Q->>T: permission 후 call
+    T-->>Q: actual tool_result
+    Q->>M: result로 continuation
+    M-->>Q: final answer
+    Q-->>U: Terminal
+```
+
+## 실제 source: event stream과 종료 이유
+
+```typescript
+export async function* query(
+  params: QueryParams,
+): AsyncGenerator<StreamEvent | RequestStartEvent | Message, Terminal> {
+  const terminal = yield* queryLoop(params, consumedCommandUuids)
+  return terminal
+}
+```
+
+실제 stream union에는 tombstone과 tool summary도 있다.
+[`query()`][actual-query]는 중간 event와 최종 `Terminal`을 다른 channel로
+표현한다. 마지막 assistant text를 받았다는 이유만으로 session이나 장기 run을
+종료시키면 이 구분을 잃는다.
+
 ## Context와 compaction
 
 대화가 길어지면 모든 message를 무한히 보낼 수 없다. source를 읽을 때는
@@ -45,3 +77,4 @@ Claude Agent SDK가 내보내는 assistant, tool use/result, result event는 이
 [query]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/query.ts
 [architecture]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/architecture.md#core-pipeline
 [explore]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/exploration-guide.md#how-does-an-api-call-flow
+[actual-query]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/query.ts#L219-L250

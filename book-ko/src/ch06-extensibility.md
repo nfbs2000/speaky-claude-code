@@ -21,6 +21,33 @@ resource만 읽는 2단계 접근이 필요하다.
 MCP 역시 연결 설정, transport, discovery와 invocation을 구분한다. server가
 연결되지 않았는데 tool name만 UI에 보여 주는 것은 readiness가 아니다.
 
+```mermaid
+flowchart TB
+    META["짧은 skill metadata"] --> SEL["관련 skill 선택"]
+    SEL --> BODY["SKILL.md 본문 로드"]
+    BODY --> CTX["현재 model context"]
+    MCP["MCP discovery"] --> TOOL["외부 tool contract"]
+    TOOL --> CTX
+    PLUGIN["Plugin package"] --> META
+    PLUGIN --> MCP
+```
+
+## 실제 source: Skill은 현재 context에 펼쳐진다
+
+```typescript
+export const SkillTool = buildTool({
+  name: SKILL_TOOL_NAME,
+  description: async ({ skill }) => `Execute skill: ${skill}`,
+  prompt: async () => getPrompt(getProjectRoot()),
+  toAutoClassifierInput: ({ skill }) => skill ?? '',
+})
+```
+
+[`SkillTool`][actual-skill]은 skill 이름을 받아 전체 prompt를 현재 실행에
+펼친다. 별도 agent session을 spawn하는 `AgentTool`과 비용·격리 의미가 다르다.
+스킬이 있다는 사실과 그 스킬이 현재 session에서 발견되고 호출됐다는 사실도
+구분해야 한다.
+
 ## Book SDK repository에 적용하기
 
 이 강좌의 `.agents/skills`는 Codex와 Mothership이 공유하는 운영 지식의 원전이다.
@@ -43,3 +70,4 @@ Shell control, Opik 조회와 game 제어는 간단한 tool로 제공한다. Ski
 [skill-source]: https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/skills
 [plugin-source]: https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/plugins
 [mcp-server]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/mcp-server/README.md
+[actual-skill]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/tools/SkillTool/SkillTool.ts#L331-L370

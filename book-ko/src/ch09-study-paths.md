@@ -39,6 +39,39 @@
 - prompt contribution: model이 실제로 받은 실행 지식
 - permission rule: tool 실행 전 정책 경계
 
+```mermaid
+flowchart LR
+    Q["학습 질문"] --> D["definition"]
+    D --> R["registration"]
+    R --> X["execution"]
+    X --> O["result / error"]
+    O --> P["UI projection"]
+    O --> E["raw SDK evidence"]
+    E --> Q
+```
+
+## 실제 source 탐색 예시
+
+```typescript
+export function buildTool<D extends AnyToolDef>(def: D): BuiltTool<D> {
+  return {
+    ...TOOL_DEFAULTS,
+    userFacingName: () => def.name,
+    ...def,
+  } as BuiltTool<D>
+}
+```
+
+이 짧은 [`buildTool()`][actual-build-tool]에서 멈추면 factory만 이해한 것이다.
+다음에는 호출한 개별 tool, tool registry, `checkPermissions()`, `call()`,
+`tool_result`가 `queryLoop()`로 돌아가는 경로까지 이어서 읽어야 한다.
+
+## 한 symbol을 끝까지 읽는 과제
+
+`TaskCreateTool` 하나를 선택해 `buildTool()` 호출, feature gate, task storage,
+hook, renderer와 raw SDK event를 표로 연결한다. 찾지 못한 연결은 추정해서
+채우지 않고 `미관측`으로 남긴다.
+
 ## Book SDK에 연결하는 방법
 
 source에서 개념을 찾은 뒤에는 Education Shell의 실제 Claude SDK session으로
@@ -57,3 +90,4 @@ source에서 개념을 찾은 뒤에는 Education Shell의 실제 Claude SDK ses
 [source]: https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src
 [architecture]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/architecture.md
 [subsystems]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/subsystems.md
+[actual-build-tool]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/Tool.ts#L760-L791

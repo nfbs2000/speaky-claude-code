@@ -11,6 +11,32 @@ tool description은 단순 UI label이 아니다. 모델이 언제 어떤 입력
 결정하는 실행 지식이다. 모호하거나 중복된 설명은 code가 맞아도 잘못된 호출을
 유도할 수 있다.
 
+```mermaid
+flowchart LR
+    D["name · description · schema"] --> M["model tool choice"]
+    M --> P["permission check"]
+    P --> C["call(input)"]
+    C --> R["actual result / error"]
+    R --> M
+    R --> U["readable UI projection"]
+```
+
+## 실제 source: default는 선언을 대체하지 않는다
+
+```typescript
+export function buildTool<D extends AnyToolDef>(def: D): BuiltTool<D> {
+  return {
+    ...TOOL_DEFAULTS,
+    userFacingName: () => def.name,
+    ...def,
+  } as BuiltTool<D>
+}
+```
+
+[`buildTool()`][actual-build-tool]은 공통 기본값을 주되 개별 tool 선언이 마지막에
+덮어쓰도록 한다. 공통 factory는 결과를 변환하는 reducer가 아니라, 여러 tool이
+같은 capability와 permission interface를 지키게 하는 조립 경계다.
+
 ## Permission은 별도 interaction이다
 
 tool call은 곧 실행 허가가 아니다. permission mode, user/project rule과 현재
@@ -40,3 +66,4 @@ primary session이 소유해야 한다.
 [permissions]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/subsystems.md#permission-system
 [tool]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/Tool.ts
 [implementations]: https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/tools
+[actual-build-tool]: https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/Tool.ts#L760-L791
