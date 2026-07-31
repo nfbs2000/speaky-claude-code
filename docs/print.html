@@ -1,0 +1,790 @@
+<!DOCTYPE HTML>
+<html lang="ko" class="navy sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Claude Code 소스 탐색 가이드</title>
+        <meta name="robots" content="noindex">
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon.svg">
+        <link rel="shortcut icon" href="favicon.png">
+        <link rel="stylesheet" href="css/variables.css">
+        <link rel="stylesheet" href="css/general.css">
+        <link rel="stylesheet" href="css/chrome.css">
+        <link rel="stylesheet" href="css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="highlight-css" href="highlight.css">
+        <link rel="stylesheet" id="tomorrow-night-css" href="tomorrow-night.css">
+        <link rel="stylesheet" id="ayu-highlight-css" href="ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="mermaid.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "navy";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('navy')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Claude Code 소스 탐색 가이드</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/nfbs2000/speaky-claude-code" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <i class="fa fa-spinner fa-spin"></i>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="이-가이드를-읽는-법"><a class="header" href="#이-가이드를-읽는-법">이 가이드를 읽는 법</a></h1>
+<p>이 사이트는 <code>codeaashu/claude-code</code>가 공개한 Claude Code source snapshot과
+그 repository의 문서를 따라 읽기 위한 한국어 탐색 지도다. Anthropic의 공식
+문서나 공식 SDK 명세가 아니며, 원본 repository 역시 이 자료를 유출된 독점
+source라고 명시한다.</p>
+<p>따라서 여기서는 source를 새 한국어 저작물인 것처럼 복제하지 않는다. 구조를
+설명하고, 원저자가 만든 문서와 고정 commit의 실제 파일로 되돌아갈 수 있는
+링크를 제공한다. 원문의 관점과 현재 공식 제품의 동작이 항상 같다고 가정하지
+않는다.</p>
+<h2 id="세-가지-읽기-층"><a class="header" href="#세-가지-읽기-층">세 가지 읽기 층</a></h2>
+<ol>
+<li><strong>공식 계약</strong>: Anthropic 공식 문서와 Claude Agent SDK가 보장하는 API</li>
+<li><strong>관측 증거</strong>: Education Shell이 실제 SDK session에서 저장한 raw event</li>
+<li><strong>소스 관점</strong>: 이 snapshot에서 읽을 수 있는 실행 구조와 구현 선택</li>
+</ol>
+<p>세 층이 일치하면 구현 이해가 깊어진다. 서로 다르면 “어느 시점의 어떤 경계가
+다른가”를 학습할 수 있다. source를 봤다는 이유만으로 SDK에서 관측되지 않은
+내부 개념을 event에 존재한다고 주장해서는 안 된다.</p>
+<h2 id="기준-snapshot"><a class="header" href="#기준-snapshot">기준 snapshot</a></h2>
+<ul>
+<li>Upstream: <a href="https://github.com/codeaashu/claude-code"><code>codeaashu/claude-code</code></a></li>
+<li>기준 commit: <a href="https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb"><code>6a259091</code></a></li>
+<li>Fork: <a href="https://github.com/nfbs2000/speaky-claude-code"><code>nfbs2000/speaky-claude-code</code></a></li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div><h1 id="1장-자료의-성격과-읽기-경계"><a class="header" href="#1장-자료의-성격과-읽기-경계">1장: 자료의 성격과 읽기 경계</a></h1>
+<h2 id="이-repository가-주장하는-것"><a class="header" href="#이-repository가-주장하는-것">이 repository가 주장하는 것</a></h2>
+<p>원 repository의 README는 2026년 3월 npm package의 source map에서 원본
+TypeScript source가 노출됐다고 설명한다. repository는 약 1,900개 파일과
+512,000줄 이상의 TypeScript를 포함한다고 주장하며, 원형은 <code>backup</code> branch에
+보존했다고 안내한다.</p>
+<p>이 정보는 repository 작성자의 설명이다. Anthropic이 공식 공개한 open-source
+release가 아니다. <code>LICENSE</code>도 재배포가 허용되지 않는 독점 자료이며 교육·연구
+목적으로 게시됐다고 명시한다.</p>
+<h2 id="이-한국어-가이드의-범위"><a class="header" href="#이-한국어-가이드의-범위">이 한국어 가이드의 범위</a></h2>
+<p>이 사이트는 다음을 한다.</p>
+<ul>
+<li>공개 repository의 문서와 directory 구조를 한국어로 안내한다.</li>
+<li>원문과 source 위치를 고정 commit 링크로 제공한다.</li>
+<li>Book SDK에서 관련 공식 SDK 개념을 비교할 수 있게 관점을 정리한다.</li>
+</ul>
+<p>다음은 하지 않는다.</p>
+<ul>
+<li>source code 전체나 긴 block을 한국어 페이지에 복제하지 않는다.</li>
+<li>현재 Claude Code의 완전한 동작이라고 보증하지 않는다.</li>
+<li>내부 symbol 하나를 공식 SDK contract로 승격하지 않는다.</li>
+<li>유출 source의 출처를 사용자나 이 강좌의 독창적 결과로 표현하지 않는다.</li>
+</ul>
+<h2 id="왜-그래도-읽는가"><a class="header" href="#왜-그래도-읽는가">왜 그래도 읽는가</a></h2>
+<p>공식 SDK는 외부에 보장하는 contract를 알려 준다. source snapshot은 제품이
+당시 어떤 boundary와 비용을 가졌는지 구체적인 질문을 만들게 해 준다.</p>
+<p>예를 들어 Team이나 동적 workflow를 공부할 때 source에서 coordinator나 task
+state를 찾을 수 있다. 하지만 SDK raw event에는 그 추상 개념이 그대로 나타나지
+않을 수 있다. 이 차이를 확인하는 것이 source 학습의 가치다.</p>
+<pre><code class="language-mermaid">flowchart LR
+    S["고정 source snapshot"] --&gt; F["구조에서 확인한 사실"]
+    F --&gt; I["해석"]
+    O["공식 SDK raw event"] --&gt; C{"교차 검증"}
+    F --&gt; C
+    C --&gt; R["일치 · 차이 · 미관측"]
+</code></pre>
+<h2 id="짧은-실제-코드로-경계를-확인한다"><a class="header" href="#짧은-실제-코드로-경계를-확인한다">짧은 실제 코드로 경계를 확인한다</a></h2>
+<pre><code class="language-typescript">export type TranscriptMessage = SerializedMessage &amp; {
+  parentUuid: UUID | null
+  isSidechain: boolean
+  agentId?: string
+  teamName?: string
+  promptId?: string
+}
+</code></pre>
+<p><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/types/logs.ts#L221-L231"><code>TranscriptMessage</code></a>는 이 snapshot이 parent, sidechain,
+agent/team과 prompt correlation을 기록한다는 사실을 보여 준다. 그러나 이
+타입만으로 특정 팀이 실제 실행됐거나 공식 SDK가 같은 필드를 보장한다고 결론낼
+수는 없다. source와 실행 evidence는 서로 다른 증거다.</p>
+<h2 id="원문"><a class="header" href="#원문">원문</a></h2>
+<ul>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/README.md">Repository README</a></li>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/LICENSE">LICENSE 고지</a></li>
+<li><a href="https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb">고정 snapshot</a></li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div><h1 id="2장-전체-아키텍처"><a class="header" href="#2장-전체-아키텍처">2장: 전체 아키텍처</a></h1>
+<h2 id="원저자-문서의-지도"><a class="header" href="#원저자-문서의-지도">원저자 문서의 지도</a></h2>
+<p>원 repository는 CLI entrypoint에서 query engine, tool, command, state와 Ink
+UI로 이어지는 pipeline을 핵심 구조로 제시한다.</p>
+<pre><code class="language-text">CLI 입력
+  -&gt; 초기화와 설정
+  -&gt; Query Engine
+  -&gt; model stream
+  -&gt; tool / command 실행
+  -&gt; state 갱신
+  -&gt; terminal UI projection
+</code></pre>
+<p><code>src/main.tsx</code>는 CLI argument와 실행 mode를 고르고, <code>src/entrypoints/</code>가
+환경·설정·service를 준비한다. <code>QueryEngine.ts</code>는 model request와 stream을
+조정하고, <code>Tool.ts</code> 및 <code>src/tools/</code>는 model이 호출할 실행 boundary를 제공한다.
+<code>commands.ts</code>와 <code>src/commands/</code>는 사람이 입력하는 slash command 표면이다.</p>
+<pre><code class="language-mermaid">flowchart TB
+    CLI["main.tsx · CLI args"] --&gt; EP["entrypoints · setup"]
+    EP --&gt; Q["query.ts · agent loop"]
+    Q --&gt; API["provider stream"]
+    Q --&gt; T["Tool.ts · executors"]
+    Q --&gt; ST["session · state"]
+    Q --&gt; UI["Ink / bridge projection"]
+</code></pre>
+<h2 id="실제-source-bootstrap은-loop보다-먼저-경계를-세운다"><a class="header" href="#실제-source-bootstrap은-loop보다-먼저-경계를-세운다">실제 source: bootstrap은 loop보다 먼저 경계를 세운다</a></h2>
+<pre><code class="language-typescript">export async function main() {
+  profileCheckpoint('main_function_start')
+  process.env.NoDefaultCurrentDirectoryInExePath = '1'
+  initializeWarningHandler()
+  process.on('exit', () =&gt; {
+    resetCursor()
+  })
+}
+</code></pre>
+<p><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/main.tsx#L585-L615"><code>main()</code></a>은 Windows command lookup 방어, warning handler, signal,
+URL/CLI argument 처리부터 시작한다. source tree를 <code>query.ts</code>부터 읽기만 하면
+실행 전에 확립되는 process와 security lifecycle을 놓치게 된다.</p>
+<h2 id="상태와-화면을-구분한다"><a class="header" href="#상태와-화면을-구분한다">상태와 화면을 구분한다</a></h2>
+<p>repository 문서는 global state, session state와 component-local state를
+서로 다른 수명주기로 설명한다. 화면 component는 state의 소비자이며 실행
+진실 그 자체가 아니다.</p>
+<p>이 구분은 Education Shell에도 적용된다. 화면의 “running” badge만 보고 provider
+session이 살아 있다고 단정하지 않는다. runtime session ID, stream event와
+terminal result가 실제 실행 계약이다.</p>
+<h2 id="build와-feature-gate"><a class="header" href="#build와-feature-gate">Build와 feature gate</a></h2>
+<p>runtime은 Bun과 TypeScript를 중심으로 하고, 일부 feature는 compile-time gate와
+lazy import로 분리된다. source에 코드가 존재한다고 현재 build에서 활성화되어
+있다는 뜻은 아니다. feature flag와 실제 registration 경로를 함께 확인해야 한다.</p>
+<h2 id="읽을-때-확인할-질문"><a class="header" href="#읽을-때-확인할-질문">읽을 때 확인할 질문</a></h2>
+<ul>
+<li>이 module은 startup에 항상 import되는가, 필요할 때만 load되는가?</li>
+<li>model-facing schema와 실제 executor가 같은 기능을 가리키는가?</li>
+<li>state는 session, process, project 중 어느 수명주기를 가지는가?</li>
+<li>UI projection이 raw execution error를 숨기거나 바꾸지는 않는가?</li>
+</ul>
+<h2 id="원문-1"><a class="header" href="#원문-1">원문</a></h2>
+<ul>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/architecture.md">Architecture guide</a></li>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/main.tsx"><code>src/main.tsx</code></a></li>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/QueryEngine.ts"><code>src/QueryEngine.ts</code></a></li>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/Tool.ts"><code>src/Tool.ts</code></a></li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div><h1 id="3장-query-engine과-실행-루프"><a class="header" href="#3장-query-engine과-실행-루프">3장: Query Engine과 실행 루프</a></h1>
+<h2 id="중심-질문"><a class="header" href="#중심-질문">중심 질문</a></h2>
+<p>Agent CLI를 이해하려면 “prompt를 API에 보내는가?”보다 “model이 tool을 요청한
+뒤 누가 결과를 붙이고 다음 turn을 시작하는가?”를 물어야 한다. 원 repository는
+<code>QueryEngine.ts</code>와 <code>query.ts</code>를 중심으로 이 경로를 탐색하게 한다.</p>
+<h2 id="실행-경로"><a class="header" href="#실행-경로">실행 경로</a></h2>
+<ol>
+<li>현재 system/user context와 tool definition을 조립한다.</li>
+<li>provider API에 streaming request를 보낸다.</li>
+<li>text, reasoning, tool input delta를 수집한다.</li>
+<li>완성된 tool request를 permission 경계로 전달한다.</li>
+<li>executor가 반환한 실제 result를 대화에 붙인다.</li>
+<li>model이 결과를 보고 다음 action 또는 final answer를 선택한다.</li>
+<li>abort, error, max turn과 정상 완료를 terminal 상태로 구분한다.</li>
+</ol>
+<p>여기서 tool result를 UI reducer가 성공 문장으로 바꿔 model에게 제공하면 loop의
+판단 근거가 손상된다. 사람이 보는 projection은 읽기 좋게 만들 수 있지만,
+agent가 받는 observation은 executor의 실제 결과여야 한다.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant U as User
+    participant Q as queryLoop
+    participant M as Model stream
+    participant T as Tool executor
+    U-&gt;&gt;Q: prompt
+    Q-&gt;&gt;M: context + schemas
+    M--&gt;&gt;Q: text / tool_use
+    Q-&gt;&gt;T: permission 후 call
+    T--&gt;&gt;Q: actual tool_result
+    Q-&gt;&gt;M: result로 continuation
+    M--&gt;&gt;Q: final answer
+    Q--&gt;&gt;U: Terminal
+</code></pre>
+<h2 id="실제-source-event-stream과-종료-이유"><a class="header" href="#실제-source-event-stream과-종료-이유">실제 source: event stream과 종료 이유</a></h2>
+<pre><code class="language-typescript">export async function* query(
+  params: QueryParams,
+): AsyncGenerator&lt;StreamEvent | RequestStartEvent | Message, Terminal&gt; {
+  const terminal = yield* queryLoop(params, consumedCommandUuids)
+  return terminal
+}
+</code></pre>
+<p>실제 stream union에는 tombstone과 tool summary도 있다.
+<a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/query.ts#L219-L250"><code>query()</code></a>는 중간 event와 최종 <code>Terminal</code>을 다른 channel로
+표현한다. 마지막 assistant text를 받았다는 이유만으로 session이나 장기 run을
+종료시키면 이 구분을 잃는다.</p>
+<h2 id="context와-compaction"><a class="header" href="#context와-compaction">Context와 compaction</a></h2>
+<p>대화가 길어지면 모든 message를 무한히 보낼 수 없다. source를 읽을 때는
+compaction trigger, summary 생성, cache boundary와 session history가 각각
+어디서 관리되는지 추적한다. “compact하라”는 prompt 문구만으로 실제 compaction
+event가 관측된다고 생각해서는 안 된다.</p>
+<h2 id="sdk와-비교하기"><a class="header" href="#sdk와-비교하기">SDK와 비교하기</a></h2>
+<p>Claude Agent SDK가 내보내는 assistant, tool use/result, result event는 이 내부
+루프의 외부 관측 표면이다. source symbol과 SDK event name은 1:1로 대응하지
+않을 수 있다. 강좌에서는 raw SDK event를 먼저 제시하고 source 관점은 해석
+자료로 연결한다.</p>
+<h2 id="원문-2"><a class="header" href="#원문-2">원문</a></h2>
+<ul>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/QueryEngine.ts"><code>QueryEngine.ts</code></a></li>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/query.ts"><code>query.ts</code></a></li>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/architecture.md#core-pipeline">Architecture의 core pipeline</a></li>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/exploration-guide.md#how-does-an-api-call-flow">Exploration guide의 API call flow</a></li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div><h1 id="4장-도구와-권한"><a class="header" href="#4장-도구와-권한">4장: 도구와 권한</a></h1>
+<h2 id="도구가-스스로-설명하는-계약"><a class="header" href="#도구가-스스로-설명하는-계약">도구가 스스로 설명하는 계약</a></h2>
+<p>원 repository의 tool 문서는 각 tool이 이름, input schema, permission behavior,
+concurrency 성격과 executor를 함께 제공하는 factory pattern을 설명한다.
+filesystem, shell, agent, task, web, MCP와 integration tool이 같은 model-facing
+contract에 등록된다.</p>
+<p>tool description은 단순 UI label이 아니다. 모델이 언제 어떤 입력으로 호출할지
+결정하는 실행 지식이다. 모호하거나 중복된 설명은 code가 맞아도 잘못된 호출을
+유도할 수 있다.</p>
+<pre><code class="language-mermaid">flowchart LR
+    D["name · description · schema"] --&gt; M["model tool choice"]
+    M --&gt; P["permission check"]
+    P --&gt; C["call(input)"]
+    C --&gt; R["actual result / error"]
+    R --&gt; M
+    R --&gt; U["readable UI projection"]
+</code></pre>
+<h2 id="실제-source-default는-선언을-대체하지-않는다"><a class="header" href="#실제-source-default는-선언을-대체하지-않는다">실제 source: default는 선언을 대체하지 않는다</a></h2>
+<pre><code class="language-typescript">export function buildTool&lt;D extends AnyToolDef&gt;(def: D): BuiltTool&lt;D&gt; {
+  return {
+    ...TOOL_DEFAULTS,
+    userFacingName: () =&gt; def.name,
+    ...def,
+  } as BuiltTool&lt;D&gt;
+}
+</code></pre>
+<p><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/Tool.ts#L760-L791"><code>buildTool()</code></a>은 공통 기본값을 주되 개별 tool 선언이 마지막에
+덮어쓰도록 한다. 공통 factory는 결과를 변환하는 reducer가 아니라, 여러 tool이
+같은 capability와 permission interface를 지키게 하는 조립 경계다.</p>
+<h2 id="permission은-별도-interaction이다"><a class="header" href="#permission은-별도-interaction이다">Permission은 별도 interaction이다</a></h2>
+<p>tool call은 곧 실행 허가가 아니다. permission mode, user/project rule과 현재
+요청을 검사해 allow, deny 또는 사용자 질문으로 분기한다. native permission
+request는 model text와 분리된 interaction이며, 승인 뒤에는 같은 session stream이
+계속되어야 한다.</p>
+<p>서브에이전트가 사용자에게 직접 permission을 묻도록 projection을 만들면 primary
+orchestrator 경계가 깨진다. worker의 요청은 parent가 수집하고, 사용자 interaction은
+primary session이 소유해야 한다.</p>
+<h2 id="실제-결과를-보존한다"><a class="header" href="#실제-결과를-보존한다">실제 결과를 보존한다</a></h2>
+<ul>
+<li>executor가 실패하면 원래 error와 tool use ID를 유지한다.</li>
+<li>timeout, renderer 부재와 stale state를 성공으로 바꾸지 않는다.</li>
+<li>사용자 화면은 JSON dump 대신 tool 이름, 입력 요약, 결과와 오류를 시간순으로 보여 준다.</li>
+<li>model에게는 가공된 성공 문장이 아니라 실제 tool result를 반환한다.</li>
+</ul>
+<h2 id="원문-3"><a class="header" href="#원문-3">원문</a></h2>
+<ul>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/tools.md">Tools reference</a></li>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/subsystems.md#permission-system">Permission subsystem</a></li>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/Tool.ts"><code>Tool.ts</code></a></li>
+<li><a href="https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/tools"><code>src/tools/</code></a></li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div><h1 id="5장-명령과-사용자-입력"><a class="header" href="#5장-명령과-사용자-입력">5장: 명령과 사용자 입력</a></h1>
+<h2 id="command는-tool과-다르다"><a class="header" href="#command는-tool과-다르다">Command는 Tool과 다르다</a></h2>
+<p>Tool은 model이 실행을 요청하는 표면이고, slash command는 사용자가 session과
+제품 동작을 제어하는 표면이다. 원 repository는 git, code quality, session,
+context, settings, memory, MCP, task, diagnostic, remote command를 별도 registry로
+정리한다.</p>
+<p>두 체계를 섞으면 모델이 사용자 전용 command를 임의로 실행하거나, 사용자가
+tool permission boundary를 우회하는 문제가 생길 수 있다.</p>
+<h2 id="입력-처리"><a class="header" href="#입력-처리">입력 처리</a></h2>
+<p>terminal 입력은 text composer만의 문제가 아니다. autocomplete, slash command,
+permission prompt, vim mode, keybinding과 paste가 같은 input stream을 공유한다.
+현재 focus와 interaction context가 어떤 action을 받을 수 있는지 명시해야 한다.</p>
+<p>Education Shell은 Electron UI이지만 같은 원칙을 가진다. 한글 IME composition
+중 매 key마다 거대한 Chat tree를 다시 render하거나 console에 raw event를
+기록하면 입력이 느려질 수 있다. input state와 timeline state의 selector 경계를
+분리해야 한다.</p>
+<pre><code class="language-mermaid">flowchart LR
+    B["stdin bytes · IME · paste"] --&gt; K["keystroke parser"]
+    K --&gt; C["focus / interaction context"]
+    C --&gt; R["keybinding resolver"]
+    R --&gt; A["command 또는 editor action"]
+</code></pre>
+<h2 id="실제-source-입력-alias-정규화"><a class="header" href="#실제-source-입력-alias-정규화">실제 source: 입력 alias 정규화</a></h2>
+<pre><code class="language-typescript">export function parseKeystroke(input: string): ParsedKeystroke {
+  const parts = input.split('+')
+  const keystroke = {
+    key: '', ctrl: false, alt: false,
+    shift: false, meta: false, super: false,
+  }
+}
+</code></pre>
+<p><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/keybindings/parser.ts#L9-L52"><code>parseKeystroke()</code></a>의 실제 switch는 <code>ctrl/control</code>,
+<code>alt/opt/option</code>, <code>cmd/command/super/win</code>을 canonical field로 바꾼다. feature
+component가 raw escape sequence를 직접 처리하지 않아야 focus와 command
+우선순위를 한곳에서 검토할 수 있다.</p>
+<h2 id="읽을-때-확인할-질문-1"><a class="header" href="#읽을-때-확인할-질문-1">읽을 때 확인할 질문</a></h2>
+<ul>
+<li>command definition과 handler는 어디에서 연결되는가?</li>
+<li>command가 session state를 바꾸는가, 단일 action만 수행하는가?</li>
+<li>hidden/debug command가 production build에도 등록되는가?</li>
+<li>keyboard context 충돌은 어떤 우선순위로 해소되는가?</li>
+</ul>
+<h2 id="원문-4"><a class="header" href="#원문-4">원문</a></h2>
+<ul>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/commands.md">Commands reference</a></li>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/commands.ts"><code>commands.ts</code></a></li>
+<li><a href="https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/commands"><code>src/commands/</code></a></li>
+<li><a href="https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/keybindings"><code>src/keybindings/</code></a></li>
+<li><a href="https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/vim"><code>src/vim/</code></a></li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div><h1 id="6장-skill-plugin과-mcp"><a class="header" href="#6장-skill-plugin과-mcp">6장: Skill, Plugin과 MCP</a></h1>
+<h2 id="서로-다른-확장-경계"><a class="header" href="#서로-다른-확장-경계">서로 다른 확장 경계</a></h2>
+<p>원 repository는 Skill, plugin, MCP를 별도 subsystem으로 둔다.</p>
+<ul>
+<li><strong>Skill</strong>: 모델이 특정 작업을 수행할 때 읽는 절차와 domain 지식</li>
+<li><strong>Plugin</strong>: command, agent, skill, hook 같은 package 단위 확장</li>
+<li><strong>MCP</strong>: 별도 process/service가 tool과 resource를 공개하는 protocol</li>
+</ul>
+<p>Skill은 실제 side effect를 수행하는 executor가 아니다. MCP server가 있다고
+model이 올바른 순서로 도구를 사용한다는 보장도 없다. 실제 tool contract와
+이를 운용하는 skill이 함께 있어야 한다.</p>
+<h2 id="발견과-로딩"><a class="header" href="#발견과-로딩">발견과 로딩</a></h2>
+<p>모든 skill 본문을 항상 prompt에 넣으면 context가 커지고 지침끼리 충돌한다.
+먼저 짧은 metadata로 관련 skill을 선택하고, 실제 작업 시 <code>SKILL.md</code>와 필요한
+resource만 읽는 2단계 접근이 필요하다.</p>
+<p>MCP 역시 연결 설정, transport, discovery와 invocation을 구분한다. server가
+연결되지 않았는데 tool name만 UI에 보여 주는 것은 readiness가 아니다.</p>
+<pre><code class="language-mermaid">flowchart TB
+    META["짧은 skill metadata"] --&gt; SEL["관련 skill 선택"]
+    SEL --&gt; BODY["SKILL.md 본문 로드"]
+    BODY --&gt; CTX["현재 model context"]
+    MCP["MCP discovery"] --&gt; TOOL["외부 tool contract"]
+    TOOL --&gt; CTX
+    PLUGIN["Plugin package"] --&gt; META
+    PLUGIN --&gt; MCP
+</code></pre>
+<h2 id="실제-source-skill은-현재-context에-펼쳐진다"><a class="header" href="#실제-source-skill은-현재-context에-펼쳐진다">실제 source: Skill은 현재 context에 펼쳐진다</a></h2>
+<pre><code class="language-typescript">export const SkillTool = buildTool({
+  name: SKILL_TOOL_NAME,
+  description: async ({ skill }) =&gt; `Execute skill: ${skill}`,
+  prompt: async () =&gt; getPrompt(getProjectRoot()),
+  toAutoClassifierInput: ({ skill }) =&gt; skill ?? '',
+})
+</code></pre>
+<p><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/tools/SkillTool/SkillTool.ts#L331-L370"><code>SkillTool</code></a>은 skill 이름을 받아 전체 prompt를 현재 실행에
+펼친다. 별도 agent session을 spawn하는 <code>AgentTool</code>과 비용·격리 의미가 다르다.
+스킬이 있다는 사실과 그 스킬이 현재 session에서 발견되고 호출됐다는 사실도
+구분해야 한다.</p>
+<h2 id="book-sdk-repository에-적용하기"><a class="header" href="#book-sdk-repository에-적용하기">Book SDK repository에 적용하기</a></h2>
+<p>이 강좌의 <code>.agents/skills</code>는 Codex와 Mothership이 공유하는 운영 지식의 원전이다.
+OpenCode session이 이를 읽을 수 있게 workspace에서 노출하되, 실제 Education
+Shell control, Opik 조회와 game 제어는 간단한 tool로 제공한다. Skill은 그 도구를
+어떤 순서로 호출하고 결과를 어떻게 검증할지 설명한다.</p>
+<h2 id="원문-5"><a class="header" href="#원문-5">원문</a></h2>
+<ul>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/subsystems.md#skill-system">Skill subsystem</a></li>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/subsystems.md#plugin-system">Plugin subsystem</a></li>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/subsystems.md#mcp-model-context-protocol">MCP subsystem</a></li>
+<li><a href="https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/skills"><code>src/skills/</code></a></li>
+<li><a href="https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/plugins"><code>src/plugins/</code></a></li>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/mcp-server/README.md"><code>mcp-server/README.md</code></a></li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div><h1 id="7장-task-agent와-coordinator"><a class="header" href="#7장-task-agent와-coordinator">7장: Task, Agent와 Coordinator</a></h1>
+<h2 id="세-층을-분리해-읽기"><a class="header" href="#세-층을-분리해-읽기">세 층을 분리해 읽기</a></h2>
+<p>원 repository에는 agent tool, task 관리와 coordinator가 각각 존재한다.</p>
+<ol>
+<li><strong>Agent 실행</strong>: 독립 context와 tool pool을 가진 자식을 시작한다.</li>
+<li><strong>Task 관리</strong>: 작업 ID, 상태, 의존성과 결과 위치를 추적한다.</li>
+<li><strong>Coordinator</strong>: 여러 worker에 일을 나누고 메시지와 완료를 수집한다.</li>
+</ol>
+<p>이 세 층을 “swarm”이라는 한 단어로 묶으면 실제 실패 위치를 알기 어렵다. 자식
+session이 시작되지 않은 것과 task 상태가 갱신되지 않은 것, worker 결과가
+lead에게 전달되지 않은 것은 서로 다른 문제다.</p>
+<pre><code class="language-mermaid">flowchart LR
+    P["Primary / coordinator"] --&gt; A["AgentTool"]
+    A --&gt; C1["child session A"]
+    A --&gt; C2["child session B"]
+    P --&gt; TL["task list"]
+    C1 --&gt; TL
+    C2 --&gt; TL
+    C1 --&gt;|명시적 결과·message| P
+    C2 --&gt;|명시적 결과·message| P
+</code></pre>
+<h2 id="실제-source-task는-실행자와-별도-record다"><a class="header" href="#실제-source-task는-실행자와-별도-record다">실제 source: Task는 실행자와 별도 record다</a></h2>
+<pre><code class="language-typescript">const taskId = await createTask(getTaskListId(), {
+  subject,
+  description,
+  status: 'pending',
+  owner: undefined,
+  blocks: [],
+  blockedBy: [],
+  metadata,
+})
+</code></pre>
+<p><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/tools/TaskCreateTool/TaskCreateTool.ts#L48-L104"><code>TaskCreateTool</code></a>은 task record를 만들고 이후 hook을 실행한다.
+이 코드 자체는 child agent를 spawn하지 않는다. task row, agent session과
+coordinator message를 하나의 “팀 이벤트”로 합치지 말아야 하는 구체적 근거다.</p>
+<h2 id="team과-사용자-interaction"><a class="header" href="#team과-사용자-interaction">Team과 사용자 interaction</a></h2>
+<p>worker는 주 session과 동일한 사용자가 아니다. user question과 native permission
+request는 primary orchestrator가 수집해 사용자에게 제시한다. worker의 모든
+partial text를 Chat에 그대로 뿌리는 것은 협업 상태를 보여 주는 방법이 아니다.</p>
+<p>사용자에게는 task 시작·대기·완료·실패, 필요한 permission과 최종 결과가
+시간순으로 보여야 한다. raw subagent evidence는 archive나 상세 inspector에서
+확인할 수 있게 보존한다.</p>
+<h2 id="관측성의-한계"><a class="header" href="#관측성의-한계">관측성의 한계</a></h2>
+<p>SDK trace에서 <code>Agent</code> tool call이나 task metadata는 볼 수 있어도 “동적 workflow”
+전체가 명시적인 graph로 저장되지 않을 수 있다. graph를 만든다면 source event
+ID와 해석 규칙을 함께 남겨야 한다. 추론한 team 관계를 raw fact로 표시하지 않는다.</p>
+<h2 id="원문-6"><a class="header" href="#원문-6">원문</a></h2>
+<ul>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/subsystems.md#task-system">Task subsystem</a></li>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/subsystems.md#coordinator-multi-agent">Coordinator subsystem</a></li>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/tools.md#agent--orchestration-tools">Agent and orchestration tools</a></li>
+<li><a href="https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/tasks"><code>src/tasks/</code></a></li>
+<li><a href="https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/coordinator"><code>src/coordinator/</code></a></li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div><h1 id="8장-bridge-remote와-ui"><a class="header" href="#8장-bridge-remote와-ui">8장: Bridge, Remote와 UI</a></h1>
+<h2 id="bridge가-하는-일"><a class="header" href="#bridge가-하는-일">Bridge가 하는 일</a></h2>
+<p>Bridge는 IDE와 CLI가 별도 process로 존재하면서 selection, edit, diagnostic과
+session control을 교환하는 경계다. 원 repository의 bridge 문서는 protocol,
+인증, message flow와 feature gate를 나누어 설명한다.</p>
+<p>IDE에서 클릭한 정보가 CLI에 전달된다는 사실과, IDE가 agent 실행을 소유한다는
+말은 다르다. bridge는 context와 command를 전달하고, 실제 model/tool loop는
+runtime session이 소유한다.</p>
+<h2 id="remote-session"><a class="header" href="#remote-session">Remote session</a></h2>
+<p>remote control도 같은 구분이 필요하다.</p>
+<ul>
+<li>remote session ID는 local UI run ID와 다르다.</li>
+<li>event stream과 user command channel은 수명주기가 다를 수 있다.</li>
+<li>reconnect와 resume는 새 session 생성으로 감추지 않는다.</li>
+<li>authentication secret은 message나 telemetry에 남기지 않는다.</li>
+</ul>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant UI as IDE / Desktop UI
+    participant RM as RemoteSessionManager
+    participant WS as Persistent WebSocket
+    participant HTTP as Command API
+    UI-&gt;&gt;RM: connect(sessionId)
+    RM-&gt;&gt;WS: subscribe
+    WS--&gt;&gt;RM: SDK event / permission request
+    RM--&gt;&gt;UI: typed callback
+    UI-&gt;&gt;HTTP: message / permission reply / abort
+    HTTP--&gt;&gt;WS: 같은 session 실행 계속
+</code></pre>
+<h2 id="실제-source-stream과-pending-interaction"><a class="header" href="#실제-source-stream과-pending-interaction">실제 source: stream과 pending interaction</a></h2>
+<pre><code class="language-typescript">export class RemoteSessionManager {
+  private websocket: SessionsWebSocket | null = null
+  private pendingPermissionRequests:
+    Map&lt;string, SDKControlPermissionRequest&gt; = new Map()
+
+  constructor(
+    private readonly config: RemoteSessionConfig,
+    private readonly callbacks: RemoteSessionCallbacks,
+  ) {}
+}
+</code></pre>
+<p><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/remote/RemoteSessionManager.ts#L88-L151"><code>RemoteSessionManager</code></a>는 지속 stream과 pending permission을
+같은 remote session ID 아래에서 조정한다. 승인 클릭은 새 run을 생성하는
+<code>resume</code> route가 아니라 원래 control request에 대한 reply다.</p>
+<h2 id="ui는-projection이다"><a class="header" href="#ui는-projection이다">UI는 projection이다</a></h2>
+<p>Ink terminal UI, IDE panel, Electron Chat은 같은 raw event를 서로 다르게 보여
+줄 수 있다. projection은 읽기 좋게 만들 책임이 있지만 실행 결과를 변조할
+권한은 없다. internal <code>message.part</code> JSON을 그대로 사용자에게 쏟지 않으면서도,
+assistant text와 tool result, permission, error를 생략하지 않아야 한다.</p>
+<h2 id="원문-7"><a class="header" href="#원문-7">원문</a></h2>
+<ul>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/bridge.md">Bridge guide</a></li>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/architecture.md#ui-layer">Architecture UI layer</a></li>
+<li><a href="https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/bridge"><code>src/bridge/</code></a></li>
+<li><a href="https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/remote"><code>src/remote/</code></a></li>
+<li><a href="https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src/components"><code>src/components/</code></a></li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div><h1 id="9장-소스-학습-경로"><a class="header" href="#9장-소스-학습-경로">9장: 소스 학습 경로</a></h1>
+<h2 id="기능-이름보다-호출-경로를-따라간다"><a class="header" href="#기능-이름보다-호출-경로를-따라간다">기능 이름보다 호출 경로를 따라간다</a></h2>
+<p>원 repository의 exploration guide는 거대한 source tree를 처음부터 순서대로
+읽지 않는다. 질문 하나를 정하고 definition, registration, execution, result가
+이어지는 실제 path를 따라간다.</p>
+<h3 id="tool-하나를-읽을-때"><a class="header" href="#tool-하나를-읽을-때">Tool 하나를 읽을 때</a></h3>
+<ol>
+<li>tool registry에서 model-facing 이름을 찾는다.</li>
+<li>schema와 description을 읽는다.</li>
+<li>permission check와 executor를 찾는다.</li>
+<li>result가 query loop로 돌아가는 경로를 확인한다.</li>
+<li>UI가 result를 어떻게 projection하는지 본다.</li>
+</ol>
+<h3 id="api-호출을-읽을-때"><a class="header" href="#api-호출을-읽을-때">API 호출을 읽을 때</a></h3>
+<ol>
+<li>prompt/context builder를 찾는다.</li>
+<li>model request와 stream parser를 찾는다.</li>
+<li>tool call 수집과 execution을 찾는다.</li>
+<li>continuation과 terminal state를 구분한다.</li>
+<li>session history와 telemetry 기록 위치를 확인한다.</li>
+</ol>
+<h3 id="agentteam을-읽을-때"><a class="header" href="#agentteam을-읽을-때">Agent/Team을 읽을 때</a></h3>
+<ol>
+<li>agent tool schema와 available type을 확인한다.</li>
+<li>child session 생성과 permission scope를 확인한다.</li>
+<li>task ID와 agent/session ID의 관계를 본다.</li>
+<li>background result가 parent를 깨우는 경로를 찾는다.</li>
+<li>team message가 명시적으로 routing되는지 확인한다.</li>
+</ol>
+<h2 id="유용한-source-pattern"><a class="header" href="#유용한-source-pattern">유용한 source pattern</a></h2>
+<ul>
+<li><code>buildTool()</code>: tool definition factory</li>
+<li>feature gate: source 존재와 runtime 활성화를 구분</li>
+<li>lazy import: startup과 optional subsystem 경계</li>
+<li>Zod schema: model/user 입력 contract</li>
+<li>prompt contribution: model이 실제로 받은 실행 지식</li>
+<li>permission rule: tool 실행 전 정책 경계</li>
+</ul>
+<pre><code class="language-mermaid">flowchart LR
+    Q["학습 질문"] --&gt; D["definition"]
+    D --&gt; R["registration"]
+    R --&gt; X["execution"]
+    X --&gt; O["result / error"]
+    O --&gt; P["UI projection"]
+    O --&gt; E["raw SDK evidence"]
+    E --&gt; Q
+</code></pre>
+<h2 id="실제-source-탐색-예시"><a class="header" href="#실제-source-탐색-예시">실제 source 탐색 예시</a></h2>
+<pre><code class="language-typescript">export function buildTool&lt;D extends AnyToolDef&gt;(def: D): BuiltTool&lt;D&gt; {
+  return {
+    ...TOOL_DEFAULTS,
+    userFacingName: () =&gt; def.name,
+    ...def,
+  } as BuiltTool&lt;D&gt;
+}
+</code></pre>
+<p>이 짧은 <a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/src/Tool.ts#L760-L791"><code>buildTool()</code></a>에서 멈추면 factory만 이해한 것이다.
+다음에는 호출한 개별 tool, tool registry, <code>checkPermissions()</code>, <code>call()</code>,
+<code>tool_result</code>가 <code>queryLoop()</code>로 돌아가는 경로까지 이어서 읽어야 한다.</p>
+<h2 id="한-symbol을-끝까지-읽는-과제"><a class="header" href="#한-symbol을-끝까지-읽는-과제">한 symbol을 끝까지 읽는 과제</a></h2>
+<p><code>TaskCreateTool</code> 하나를 선택해 <code>buildTool()</code> 호출, feature gate, task storage,
+hook, renderer와 raw SDK event를 표로 연결한다. 찾지 못한 연결은 추정해서
+채우지 않고 <code>미관측</code>으로 남긴다.</p>
+<h2 id="book-sdk에-연결하는-방법"><a class="header" href="#book-sdk에-연결하는-방법">Book SDK에 연결하는 방법</a></h2>
+<p>source에서 개념을 찾은 뒤에는 Education Shell의 실제 Claude SDK session으로
+돌아온다. 대응 prompt를 실행하고 raw event, normalized event와 OTel trace에서
+무엇이 관측됐는지 확인한다. 관측되지 않은 내부 개념은 “source 해석”으로
+남기고, SDK evidence가 있는 것처럼 시각화하지 않는다.</p>
+<h2 id="원문-8"><a class="header" href="#원문-8">원문</a></h2>
+<ul>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/exploration-guide.md">Exploration guide</a></li>
+<li><a href="https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb/src">전체 source tree</a></li>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/architecture.md">Architecture guide</a></li>
+<li><a href="https://github.com/codeaashu/claude-code/blob/6a2590911df240ff5ea56aa355696cfb94d128cb/docs/subsystems.md">Subsystems guide</a></li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div><h1 id="출처와-고지"><a class="header" href="#출처와-고지">출처와 고지</a></h1>
+<h2 id="원자료"><a class="header" href="#원자료">원자료</a></h2>
+<ul>
+<li>Repository: <a href="https://github.com/codeaashu/claude-code"><code>codeaashu/claude-code</code></a></li>
+<li>기준 commit: <a href="https://github.com/codeaashu/claude-code/tree/6a2590911df240ff5ea56aa355696cfb94d128cb"><code>6a2590911df240ff5ea56aa355696cfb94d128cb</code></a></li>
+<li>한국어 가이드 fork: <a href="https://github.com/nfbs2000/speaky-claude-code"><code>nfbs2000/speaky-claude-code</code></a></li>
+</ul>
+<h2 id="자료-성격"><a class="header" href="#자료-성격">자료 성격</a></h2>
+<p>원 repository의 <code>LICENSE</code>는 다음 사실을 명시한다.</p>
+<ul>
+<li>Anthropic 소유의 유출된 독점 source를 포함한다.</li>
+<li>open-source license로 공개된 자료가 아니다.</li>
+<li>재배포를 허용하지 않는다.</li>
+<li>교육·연구 목적 게시물이라는 repository 작성자의 고지가 있다.</li>
+</ul>
+<p>이 한국어 페이지는 source code를 복제하지 않고 공개 repository와 고정
+snapshot을 탐색하는 설명과 링크를 제공한다. 상세 구현은 반드시 원문 링크에서
+확인한다.</p>
+<p>Claude, Claude Code와 Anthropic은 Anthropic, PBC의 상표 또는 제품명이다.
+이 사이트는 Anthropic의 공식 문서나 보증된 배포물이 아니다. 공식 제품 문서는
+<a href="https://docs.anthropic.com/en/docs/claude-code">Anthropic Claude Code 문서</a>를 기준으로 한다.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr.min.js"></script>
+        <script src="mark.min.js"></script>
+        <script src="searcher.js"></script>
+
+        <script src="clipboard.min.js"></script>
+        <script src="highlight.js"></script>
+        <script src="book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="mermaid-init.js"></script>
+
+        <script>
+        window.addEventListener('load', function() {
+            window.setTimeout(window.print, 100);
+        });
+        </script>
+
+
+    </div>
+    </body>
+</html>
